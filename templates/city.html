@@ -1,0 +1,115 @@
+{% extends "base.html" %}
+
+{% block title %}{{ city.name }} - Географическая Википедия{% endblock %}
+
+{% block content %}
+<div style="max-width: 800px; margin: 0 auto;">
+    <div style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; padding: 30px; border-radius: 10px; margin-bottom: 30px;">
+        <h1 style="font-size: 2.5em; margin-bottom: 15px;">{{ city.name }}</h1>
+        <p style="font-size: 1.2em; opacity: 0.95;">{{ city.description }}</p>
+    </div>
+    
+    <div style="background: #f8f9fa; padding: 25px; border-radius: 10px; margin-bottom: 30px;">
+        <h2 style="color: #333; margin-bottom: 20px;">📊 Информация о городе</h2>
+        <div style="display: grid; gap: 15px;">
+            <div style="display: flex; align-items: center;">
+                <span style="font-size: 1.5em; margin-right: 15px;">👥</span>
+                <div>
+                    <strong>Население:</strong> {{ city.population }}
+                </div>
+            </div>
+            <div style="display: flex; align-items: center;">
+                <span style="font-size: 1.5em; margin-right: 15px;">📍</span>
+                <div>
+                    <strong>Координаты:</strong> 
+                    Широта: {{ city.coordinates[0] }}, Долгота: {{ city.coordinates[1] }}
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <div style="background: #fff3cd; padding: 25px; border-radius: 10px; margin-bottom: 30px; border-left: 4px solid #ffc107;">
+        <h2 style="color: #333; margin-bottom: 20px;">📏 Расстояние до других городов</h2>
+        <p style="color: #666; margin-bottom: 15px;">
+            Выберите город для расчета расстояния от {{ city.name }}:
+        </p>
+        
+        <select id="otherCity" style="width: 100%; padding: 12px; border: 2px solid #e9ecef; border-radius: 8px; font-size: 1em; margin-bottom: 15px;">
+            <option value="">Выберите город...</option>
+            {% for city_name, city_data in all_cities.items() %}
+                {% if city_name != city.name %}
+                <option value="{{ city_name }}">{{ city_name }}</option>
+                {% endif %}
+            {% endfor %}
+        </select>
+        
+        <button onclick="calculateDistanceFromCity('{{ city.name }}')" class="btn" style="width: 100%;">
+            🧮 Рассчитать расстояние
+        </button>
+        
+        <div id="distanceResult" style="display: none; margin-top: 20px; background: white; padding: 20px; border-radius: 8px; border: 2px solid #ffc107;">
+            <h3 style="color: #333; margin-bottom: 15px;">Результат:</h3>
+            <div id="distanceResultContent"></div>
+        </div>
+    </div>
+    
+    <div style="text-align: center; margin-top: 30px;">
+        <a href="/" class="btn" style="text-decoration: none; display: inline-block;">
+            ← Вернуться на главную
+        </a>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+async function calculateDistanceFromCity(fromCity) {
+    const toCity = document.getElementById('otherCity').value;
+    
+    if (!toCity) {
+        alert('Пожалуйста, выберите город');
+        return;
+    }
+    
+    try {
+        const response = await fetch('/distance', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+            },
+            body: JSON.stringify({ city1: fromCity, city2: toCity })
+        });
+        
+        const data = await response.json();
+        
+        if (response.ok) {
+            const resultDiv = document.getElementById('distanceResult');
+            const contentDiv = document.getElementById('distanceResultContent');
+            
+            contentDiv.innerHTML = `
+                <p style="font-size: 1.2em; margin-bottom: 15px;">
+                    <strong>${data.city1}</strong> ↔ <strong>${data.city2}</strong>
+                </p>
+                <div style="background: #f0f0f0; padding: 15px; border-radius: 8px;">
+                    <p style="font-size: 1.5em; color: #667eea; font-weight: bold; margin-bottom: 5px;">
+                        ${data.distance_km} км
+                    </p>
+                    <p style="color: #666;">
+                        ${data.distance_miles} миль
+                    </p>
+                </div>
+            `;
+            
+            resultDiv.style.display = 'block';
+            resultDiv.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+        } else {
+            alert('Ошибка: ' + data.error);
+        }
+    } catch (error) {
+        alert('Произошла ошибка при расчете расстояния');
+        console.error(error);
+    }
+}
+</script>
+{% endblock %}
+
